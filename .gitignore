@@ -21,3 +21,7 @@ Thumbs.db
 receipt_sample.bin
 receipt_sample.txt
 *.log
+.vercel/
+
+.vercel
+.env*
