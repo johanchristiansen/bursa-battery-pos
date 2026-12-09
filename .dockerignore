@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.git/
+.venv/
+venv/
+.env
+*.log
+receipt_sample.bin
+receipt_sample.txt
+START_POS.bat
+scripts/
+backend/tests/

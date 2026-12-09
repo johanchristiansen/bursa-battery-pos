@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog Produk — Bursa Battery</title>
+  <meta name="description" content="Katalog aki mobil, aki motor, aki niaga, dan baterai resmi Bursa Battery dengan stok real-time dan pemesanan cepat via WhatsApp.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/katalog.css?v=20261127">
+</head>
+<body>
+
+  <!-- STICKY HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/katalog" class="brand-link">
+        <img src="/Logo.png?size=web" alt="Logo Bursa Battery" class="header-logo" onerror="this.style.display='none'">
+        <div>
+          <div class="brand-name" id="headerStoreName">BURSA BATTERY</div>
+          <div class="brand-tagline" id="headerStoreTagline">Pusat Aki Kering dan Baterai</div>
+        </div>
+      </a>
+
+      <nav class="header-nav">
+        <a href="#katalog" class="nav-link">Katalog Aki</a>
+        <a href="#keunggulan" class="nav-link">Keunggulan</a>
+        <a href="#kontak" class="nav-link">Kontak Toko</a>
+        <a id="headerWaBtn" href="#" target="_blank" rel="noopener" class="btn-wa-header">
+          <span>💬</span> Chat WhatsApp
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero-section">
+    <div class="container hero-inner">
+      <div class="hero-badge">⚡ Stok Real-Time &bull; Garansi Resmi</div>
+      <h1 class="hero-title">Temukan Aki Mobil, Motor &amp; Baterai yang Tepat untuk Kendaraan Anda</h1>
+      <p class="hero-subtitle">
+        Cek ketersediaan stok terbaru, spesifikasi lengkap (Voltase, Ampere, Garansi), dan konsultasi langsung dengan teknisi kami via WhatsApp.
+      </p>
+
+      <!-- HERO SEARCH BAR -->
+      <div class="hero-search-wrap">
+        <span class="hero-search-icon">🔍</span>
+        <input type="text" id="catalogSearchInput" class="hero-search-input"
+               placeholder="Cari tipe aki atau merk (contoh: NS40Z, GTZ-5S, GS Astra, Yuasa, Amaron)..."
+               autocomplete="off">
+        <button type="button" id="clearSearchBtn" class="hero-search-clear" onclick="clearSearch()" style="display: none;">&times;</button>
+      </div>
+
+      <!-- TRUST HIGHLIGHTS -->
+      <div class="trust-row" id="keunggulan">
+        <div class="trust-item">
+          <span class="trust-icon">✅</span>
+          <div>
+            <strong>100% Produk Original</strong>
+            <span>Merk resmi GS Astra, Yuasa, Amaron, Motobatt, dll.</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">🛡️</span>
+          <div>
+            <strong>Garansi Resmi Toko</strong>
+            <span>Tercatat rapi dengan nomor seri aki pada nota resmi.</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">💬</span>
+          <div>
+            <strong>Pesan &amp; Konsultasi Cepat</strong>
+            <span>Bingung tipe aki kendaraan Anda? Langsung tanya via WA.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CATALOG SECTION -->
+  <main class="container catalog-main" id="katalog">
+    <!-- Category Pills -->
+    <div id="publicCategoryTabs" class="category-pills">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Secondary Filter & Sort Bar -->
+    <div class="filter-bar">
+      <div class="filter-left">
+        <span id="catalogResultCount" class="result-count">Memuat katalog produk...</span>
+      </div>
+
+      <div class="filter-controls">
+        <select id="brandFilter" class="filter-select" onchange="applyFilters()">
+          <option value="">Semua Merk</option>
+        </select>
+
+        <select id="sortFilter" class="filter-select" onchange="applyFilters()">
+          <option value="default">Urutkan: Rekomendasi</option>
+          <option value="price_asc">Harga: Termurah</option>
+          <option value="price_desc">Harga: Termahal</option>
+          <option value="warranty_desc">Garansi Terlama</option>
+        </select>
+
+        <label class="stock-toggle">
+          <input type="checkbox" id="inStockOnlyCheckbox" onchange="applyFilters()">
+          <span>Hanya yang tersedia</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div id="publicProductGrid" class="catalog-grid">
+      <!-- Rendered by JS -->
+    </div>
+  </main>
+
+  <!-- STORE CONTACT / CTA SECTION -->
+  <section class="contact-section" id="kontak">
+    <div class="container contact-card">
+      <div>
+        <div class="contact-eyebrow">BUTUH BANTUAN MEMILIH AKI?</div>
+        <h2 class="contact-title">Kunjungi Toko atau Konsultasi Langsung via WhatsApp</h2>
+        <p class="contact-info">
+          📍 <span id="footerAddress">Komplek Jaya Plaza Lt. dasar Blok L No. 1 -2 Bandung</span> &nbsp;&bull;&nbsp;
+          📞 <span id="footerPhone">081-2200-1819</span>
+        </p>
+      </div>
+      <div class="contact-actions">
+        <a id="contactWaBtn" href="#" target="_blank" rel="noopener" class="btn-wa-lg">
+          💬 Hubungi via WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong id="copyrightStoreName">BURSA BATTERY</strong> &copy; <span id="copyrightYear"></span> &bull; Katalog Stok Real-Time
+      </div>
+      <div>
+        <a href="/" class="staff-link">Login Kasir / Admin POS &rarr;</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- PRODUCT DETAIL MODAL -->
+  <div id="productDetailModal" class="modal-backdrop" onclick="if(event.target === this) closeProductDetail()">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span id="detailBrandBadge" class="brand-pill">-</span>
+          <span id="detailStockBadge" class="stock-badge available">Tersedia</span>
+        </div>
+        <button class="modal-close-btn" onclick="closeProductDetail()" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <h3 id="detailProductName" class="detail-name">-</h3>
+        <div id="detailCategoryName" class="detail-category">-</div>
+
+        <div class="detail-price-box">
+          <span class="detail-price-label">Harga Retail</span>
+          <span id="detailProductPrice" class="detail-price-val">Rp 0</span>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-row"><span>Kode SKU</span><strong id="detailSku">-</strong></div>
+          <div class="spec-row"><span>Tipe Baterai</span><strong id="detailBatteryType">-</strong></div>
+          <div class="spec-row"><span>Voltase</span><strong id="detailVoltage">-</strong></div>
+          <div class="spec-row"><span>Kapasitas</span><strong id="detailCapacity">-</strong></div>
+          <div class="spec-row"><span>Garansi Resmi</span><strong id="detailWarranty">-</strong></div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn-secondary" onclick="closeProductDetail()">Tutup</button>
+        <a id="detailWaBtn" href="#" target="_blank" rel="noopener" class="btn-wa-primary">
+          💬 Pesan / Tanya via WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING WHATSAPP BUTTON -->
+  <a id="floatingWaBtn" href="#" target="_blank" rel="noopener" class="floating-wa" title="Chat WhatsApp Bursa Battery">
+    <span>💬</span>
+    <span class="floating-wa-text">Tanya WA</span>
+  </a>
+
+  <script src="/js/katalog.js?v=20261127"></script>
+</body>
+</html>
+

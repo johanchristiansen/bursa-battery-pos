@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bursa Battery POS - Kasir Retail</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261127">
+</head>
+<body>
+
+  <!-- FULLSCREEN LOGIN OVERLAY -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo-wrap">
+          <img src="/Logo.png?size=web" alt="Bursa Battery Logo" class="login-logo" onerror="this.parentElement.style.display='none'">
+        </div>
+        <div class="login-title">BURSA BATTERY <span class="brand-badge">POS</span></div>
+        <div class="login-subtitle">Silakan masuk menggunakan akun Kasir atau Admin</div>
+      </div>
+
+      <div id="loginErrorBox" class="login-error"></div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="login-form">
+        <div class="login-field">
+          <label class="form-label" for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" class="barcode-input form-input" placeholder="Masukkan username (admin / kasir1)" autocomplete="username" required>
+        </div>
+        <div class="login-field">
+          <label class="form-label" for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="barcode-input form-input" placeholder="Masukkan password..." autocomplete="current-password" required>
+        </div>
+        <button type="submit" id="btnLoginSubmit" class="btn-checkout login-submit-btn">
+          🔐 MASUK KE SISTEM POS
+        </button>
+      </form>
+
+      <div class="login-hint">
+        <div class="login-hint-title">Akun Default Sistem</div>
+        <div class="login-hint-grid">
+          <button type="button" class="login-quick-btn" onclick="quickFillLogin('admin', 'admin123')">
+            <span class="role-badge admin">ADMIN</span>
+            <span><code>admin</code> / <code>admin123</code></span>
+          </button>
+          <button type="button" class="login-quick-btn" onclick="quickFillLogin('kasir1', 'kasir123')">
+            <span class="role-badge kasir">KASIR</span>
+            <span><code>kasir1</code> / <code>kasir123</code></span>
+          </button>
+        </div>
+      </div>
+
+      <div style="text-align: center; font-size: 0.78rem;">
+        <a href="/katalog" target="_blank" style="color: var(--accent-cyan-hover); text-decoration: none; font-weight: 600;">
+          🌐 Buka Website Katalog Publik (/katalog) &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="top-nav">
+    <div class="brand-section">
+      <img src="/Logo.png?size=web" alt="Bursa Battery Logo" class="brand-logo" onerror="this.style.display='none'">
+      <div>
+        <div class="brand-title">
+          BURSA BATTERY
+          <span class="brand-badge">POS RETAIL</span>
+        </div>
+        <div class="brand-subtitle">Pusat Aki Kering dan Baterai</div>
+      </div>
+    </div>
+
+    <div class="center-info">
+      <div id="clockDisplay" class="clock-display">Memuat jam...</div>
+      <div class="stats-pill">
+        <div class="stats-item">Hari Ini: <span id="statRevenue">Rp 0</span></div>
+        <div class="stats-item">Nota: <span id="statTxCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn-nav admin-only" onclick="openCmsModal()" title="Kelola Stok & Produk (F3)" style="border-color: rgba(14, 165, 233, 0.4); color: var(--accent-cyan);">
+        <span>📦</span> Stok <span class="kbd">F3</span>
+      </button>
+      <button class="btn-nav" onclick="openHistoryModal()" title="Riwayat Transaksi & Cek Garansi (F4)">
+        <span>🧾</span> Riwayat <span class="kbd">F4</span>
+      </button>
+      <button class="btn-nav admin-only" onclick="openReportModal()" title="Laporan Laba Rugi (F6)" style="border-color: rgba(16, 185, 129, 0.4); color: var(--accent-green);">
+        <span>📊</span> Laba Rugi <span class="kbd">F6</span>
+      </button>
+      <button class="btn-nav admin-only" onclick="openUsersModal()" title="Manajemen Akun Kasir & Admin (F7)">
+        <span>👥</span> User <span class="kbd">F7</span>
+      </button>
+      <button class="btn-nav admin-only" onclick="openReturnModal()" title="Retur Barang (F2)">
+        <span>↩</span> Retur <span class="kbd">F2</span>
+      </button>
+      <button class="btn-nav" onclick="openPrinterModal()" title="Pengaturan Printer (F8)">
+        <span>🖨️</span> Printer <span class="kbd">F8</span>
+      </button>
+      <div class="user-session-pill" title="Akun sedang login">
+        <span id="userPillName" class="user-session-name">-</span>
+        <span id="userPillRole" class="role-badge kasir">KASIR</span>
+      </div>
+      <button class="btn-logout" onclick="handleLogout()" title="Keluar / Ganti Akun">🚪 Keluar</button>
+    </div>
+  </header>
+
+  <!-- MAIN DUAL-COLUMN POS -->
+  <main class="main-pos">
+
+    <!-- LEFT COLUMN: SEARCH, CATEGORIES & PRODUCT GRID -->
+    <section class="catalog-panel">
+      <!-- Search & Barcode Scanner Input -->
+      <div class="search-bar-container">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="barcodeInput" class="barcode-input" 
+                 placeholder="Scan barcode SKU atau ketik nama/tipe aki... (F1)" 
+                 autocomplete="off" autofocus>
+          <div class="scan-indicator">
+            <span>⚡ SCANNER AKTIF</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div id="categoryTabs" class="category-tabs">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Product Cards Grid -->
+      <div class="product-grid-container">
+        <div id="productGrid" class="product-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: CASHIER REGISTER & CART -->
+    <section class="cart-panel">
+      <!-- Cart Header -->
+      <div class="cart-header">
+        <div class="cart-header-title">
+          <span>🛒 Keranjang Belanja</span>
+          <span id="cartCountBadge" class="cart-count-badge">0 item</span>
+        </div>
+        <button class="btn-clear-cart" onclick="clearCart()">Kosongkan</button>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cartItems" class="cart-items-container">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Cart Footer & Checkout Box -->
+      <div class="cart-footer">
+        <!-- Customer Info -->
+        <div class="customer-input-row">
+          <input type="text" id="customerPhoneInput" class="customer-phone-input" 
+                 placeholder="No. HP / WhatsApp Pelanggan (Untuk Garansi)">
+        </div>
+
+        <!-- Summary Rows -->
+        <div class="summary-rows">
+          <div class="summary-row total-row">
+            <span>TOTAL AKHIR</span>
+            <span id="totalAmountDisplay" class="total-amount">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Payment Method Tabs -->
+        <div class="payment-methods">
+          <button class="method-btn active" data-method="CASH" onclick="setPaymentMethod('CASH')">💵 TUNAI</button>
+          <button class="method-btn" data-method="QRIS" onclick="setPaymentMethod('QRIS')">📱 QRIS</button>
+          <button class="method-btn" data-method="DEBIT" onclick="setPaymentMethod('DEBIT')">💳 DEBIT</button>
+          <button class="method-btn" data-method="TRANSFER" onclick="setPaymentMethod('TRANSFER')">🏦 TRANSFER</button>
+        </div>
+
+        <!-- Cash Tender Calculator -->
+        <div id="cashBox" class="cash-box">
+          <div class="cash-shortcuts">
+            <button class="btn-chip" onclick="setCashExact()">Uang Pas</button>
+            <button class="btn-chip" onclick="addCashSuggestion(100000)">100rb</button>
+            <button class="btn-chip" onclick="addCashSuggestion(200000)">200rb</button>
+            <button class="btn-chip" onclick="addCashSuggestion(500000)">500rb</button>
+            <button class="btn-chip" onclick="addCashSuggestion(1000000)">1 Juta</button>
+          </div>
+          <div class="cash-input-row">
+            <input type="number" id="cashPaidInput" class="cash-paid-input" 
+                   placeholder="Nominal uang tunai..." min="0" step="1000">
+            <div id="changeDisplay" class="change-display">Kembalian: Rp 0</div>
+          </div>
+        </div>
+
+        <!-- Main Checkout Button -->
+        <button id="btnCheckout" class="btn-checkout" onclick="handleCheckout()" disabled>
+          ⚡ [F9] BAYAR & CETAK STRUK
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: STRUK KASIR & SUKSES -->
+  <div id="receiptModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">✓ Transaksi Sukses & Struk Kasir</div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+      <div class="modal-body" style="background: #1e293b; display: flex; flex-direction: column; align-items: center;">
+        <div style="font-size: 0.8rem; color: var(--accent-cyan); margin-bottom: 8px;">
+          Invoice: <strong id="modalReceiptInv">-</strong>
+        </div>
+        <!-- Thermal Receipt Paper Simulator -->
+        <div id="receiptPreview" class="receipt-paper">
+          Memuat struk...
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-nav" onclick="printReceiptViaBrowser()" style="background: var(--accent-green); color: white;" title="Cetak langsung via dialog print browser (cocok untuk server cloud)">
+          🖨️ Cetak via Browser
+        </button>
+        <button class="btn-nav" onclick="reprintCurrentReceipt()" style="background: var(--accent-blue); color: white;" title="Kirim RAW ESC/POS ke printer Windows/LAN lokal">
+          ⚡ Cetak RAW Thermal
+        </button>
+        <button class="btn-nav" onclick="closeAllModals()" style="background: var(--accent-cyan); color: white;">
+          Selesai / Transaksi Baru (Esc)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RETUR BARANG -->
+  <div id="returnModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">↩ Modul Retur Barang & Pengembalian Dana</div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+          <input type="text" id="returnInvoiceInput" class="barcode-input" style="height: 40px;" 
+                 placeholder="Masukkan nomor nota (contoh: BB-20260923102021)...">
+          <button class="btn-nav" onclick="searchInvoiceForReturn()" style="background: var(--accent-cyan); color: white;">
+            Cari Nota
+          </button>
+        </div>
+        <div id="returnItemsContainer">
+          <p style="color: var(--text-dim); text-align: center; padding: 20px 0;">
+            Masukkan nomor nota untuk melihat daftar aki yang dibeli
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-nav" onclick="closeAllModals()">Tutup (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN PRINTER -->
+  <div id="printerModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🖨️ Pengaturan Printer Thermal Kasir</div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
+            Pilih Perangkat Printer Terpasang:
+          </label>
+          <select id="printerSelect" class="barcode-input" style="height: 40px; font-size: 0.85rem;">
+            <!-- Rendered by JS -->
+          </select>
+          <small style="color: var(--text-dim); font-size: 0.72rem; margin-top: 4px; display: block;">
+            *Pilih 'VIRTUAL_PREVIEW' jika printer fisik belum tercolok ke komputer.
+          </small>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
+            IP Printer Jaringan LAN / WiFi (Opsional - Port 9100):
+          </label>
+          <input type="text" id="printerNetworkIpInput" class="barcode-input" style="height: 40px; font-size: 0.85rem; padding: 0 12px;"
+                 placeholder="Kosongkan jika pakai USB/Windows Spooler (contoh: 192.168.1.200)">
+          <small style="color: var(--text-dim); font-size: 0.72rem; margin-top: 4px; display: block;">
+            *Jika diisi, sistem akan mengirim struk langsung ke IP printer LAN (Port 9100).
+          </small>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px;">
+            Lebar Kertas Thermal:
+          </label>
+          <select id="paperWidthSelect" class="barcode-input" style="height: 40px; font-size: 0.85rem;">
+            <option value="58">58 mm (384 dot / 32 Karakter per Baris - Umum)</option>
+            <option value="80">80 mm (512 dot / 48 Karakter per Baris - Lebar)</option>
+          </select>
+        </div>
+
+        <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 6px; font-size: 0.75rem; color: var(--text-muted);">
+          <strong>Catatan Hardware:</strong><br>
+          Sistem mencetak via Windows RAW Spooler sehingga tidak akan memunculkan dialog print OS. Laci kasir (drawer kick) dan pemotong kertas otomatis aktif secara default.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-nav" onclick="triggerHardwareTest()" style="background: var(--bg-card); color: var(--accent-cyan);">
+          Test Cetak Slip
+        </button>
+        <button class="btn-nav" onclick="savePrinterSettings()" style="background: var(--accent-cyan); color: white;">
+          Simpan Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CMS & MANAJEMEN STOK (INVENTORY) -->
+  <div id="cmsModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 1050px; height: 90vh;">
+      <div class="modal-header">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <span>📦 CMS & Manajemen Stok Toko</span>
+          <span style="font-size: 0.75rem; background: var(--bg-card); padding: 3px 8px; border-radius: 4px; color: var(--accent-cyan);">
+            Bursa Battery Inventory
+          </span>
+        </div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+
+      <!-- CMS Sub-Header / Filters -->
+      <div style="padding: 12px 20px; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--border-color); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+        <div style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 280px;">
+          <input type="text" id="cmsSearchInput" class="barcode-input" style="height: 38px; font-size: 0.85rem;" 
+                 placeholder="Cari aki berdasarkan nama, merk, atau barcode..." oninput="filterCmsTable()">
+          <select id="cmsCategoryFilter" class="barcode-input" style="height: 38px; width: 170px; font-size: 0.85rem;" onchange="filterCmsTable()">
+            <option value="">Semua Kategori</option>
+            <option value="1">🏍️ Aki Motor</option>
+            <option value="2">🚗 Aki Mobil</option>
+            <option value="3">🚚 Aki Niaga/Truk</option>
+            <option value="4">🔋 Baterai Kering</option>
+          </select>
+        </div>
+        <button class="btn-nav" onclick="openProductForm()" style="background: var(--accent-cyan); color: white; height: 38px;">
+          <span>+</span> Tambah Aki Baru
+        </button>
+      </div>
+
+      <!-- CMS Table Body -->
+      <div class="modal-body" style="padding: 0; overflow-y: auto;">
+        <table class="cms-table">
+          <thead>
+            <tr>
+              <th>SKU / Barcode</th>
+              <th>Nama Aki / Baterai</th>
+              <th>Kategori</th>
+              <th>Harga Modal</th>
+              <th>Harga Jual</th>
+              <th>Stok Fisik</th>
+              <th>Garansi</th>
+              <th style="text-align: center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="cmsTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+        <div id="cmsSummaryInfo" style="font-size: 0.8rem; color: var(--text-muted);">
+          Memuat data...
+        </div>
+        <button class="btn-nav" onclick="closeAllModals()">Tutup (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FORM TAMBAH / EDIT PRODUK -->
+  <div id="productFormModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="modal-header">
+        <div id="productFormTitle" class="modal-title">Tambah Aki Baru</div>
+        <button class="modal-close" onclick="closeSubModal('productFormModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="productForm" onsubmit="handleSaveProduct(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="pFormId">
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label">Kategori *</label>
+              <select id="pFormCategory" class="barcode-input form-input" required>
+                <option value="1">🏍️ Aki Motor</option>
+                <option value="2">🚗 Aki Mobil</option>
+                <option value="3">🚚 Aki Niaga/Truk</option>
+                <option value="4">🔋 Baterai Kering</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Barcode / SKU *</label>
+              <div style="display: flex; gap: 4px;">
+                <input type="text" id="pFormSku" class="barcode-input form-input" placeholder="Scan barcode..." required>
+                <button type="button" onclick="generateRandomSku()" class="btn-nav" style="padding: 0 8px;" title="Buat Barcode Otomatis">⚡</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label">Nama Lengkap Produk *</label>
+              <input type="text" id="pFormName" class="barcode-input form-input" placeholder="contoh: GS Astra MF GTZ-5S" required>
+            </div>
+            <div>
+              <label class="form-label">Merk *</label>
+              <input type="text" id="pFormBrand" class="barcode-input form-input" placeholder="GS Astra / Yuasa" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label">Tipe Baterai</label>
+              <select id="pFormBatteryType" class="barcode-input form-input">
+                <option value="MF (Kering)">MF (Kering)</option>
+                <option value="Calcium MF">Calcium MF</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="Basah Konvensional">Basah Konvensional</option>
+                <option value="Gel">Gel</option>
+                <option value="Li-ion">Li-ion</option>
+                <option value="Lithium Coin">Lithium Coin</option>
+                <option value="Ni-MH Rechargeable">Ni-MH Rechargeable</option>
+                <option value="Alkaline">Alkaline</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Voltase (V)</label>
+              <input type="number" id="pFormVoltage" class="barcode-input form-input" value="12" min="0.1" step="0.1">
+            </div>
+            <div>
+              <label class="form-label">Kapasitas (Ah)</label>
+              <input type="number" id="pFormAh" class="barcode-input form-input" placeholder="misal: 3.5" step="0.1" min="0">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="form-label">Harga Modal (Beli) *</label>
+              <input type="number" id="pFormBuyPrice" class="barcode-input form-input" placeholder="Rp 0" min="0" required>
+            </div>
+            <div>
+              <label class="form-label">Harga Jual Kasir *</label>
+              <input type="number" id="pFormSellPrice" class="barcode-input form-input" placeholder="Rp 0" min="0" required>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+            <div id="pFormStockWrapper">
+              <label class="form-label">Stok Awal</label>
+              <input type="number" id="pFormStock" class="barcode-input form-input" value="0" min="0">
+            </div>
+            <div>
+              <label class="form-label">Peringatan Menipis</label>
+              <input type="number" id="pFormMinStock" class="barcode-input form-input" value="3" min="0">
+            </div>
+            <div>
+              <label class="form-label">Garansi (Bulan)</label>
+              <input type="number" id="pFormWarranty" class="barcode-input form-input" value="6" min="0">
+            </div>
+          </div>
+
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn-nav" onclick="closeSubModal('productFormModal')">Batal</button>
+            <button type="submit" class="btn-nav" style="background: var(--accent-cyan); color: white;">Simpan Produk</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESTOCK / KULAKAN MASUK -->
+  <div id="restockModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title">Tambah Stok Masuk (Kulakan)</div>
+        <button class="modal-close" onclick="closeSubModal('restockModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="restockForm" onsubmit="handleSaveRestock(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="restockProdId">
+
+          <div style="background: rgba(0,0,0,0.25); padding: 12px; border-radius: 6px;">
+            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-main);" id="restockProdName">-</div>
+            <div style="font-size: 0.75rem; color: var(--accent-cyan); margin-top: 2px;">
+              Stok Fisik Saat Ini: <strong id="restockCurrentStock">0</strong> unit
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Jumlah Unit Tambahan Masuk *</label>
+            <input type="number" id="restockQtyInput" class="barcode-input form-input" placeholder="contoh: 10" min="1" required autofocus>
+          </div>
+
+          <div>
+            <label class="form-label">Harga Modal Satuan Baru (Opsional)</label>
+            <input type="number" id="restockBuyPriceInput" class="barcode-input form-input" placeholder="Biarkan kosong jika tidak berubah" min="0">
+          </div>
+
+          <div>
+            <label class="form-label">Catatan / No. Faktur Distributor</label>
+            <input type="text" id="restockNotesInput" class="barcode-input form-input" placeholder="contoh: Faktur #GS-2026-092">
+          </div>
+
+          <div style="margin-top: 10px; display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn-nav" onclick="closeSubModal('restockModal')">Batal</button>
+            <button type="submit" class="btn-nav" style="background: var(--accent-green); color: white;">+ Simpan Stok Masuk</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KARTU STOK (AUDIT TRAIL MUTASI) -->
+  <div id="movementsModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <div class="modal-title" id="movementsModalTitle">Kartu Stok Aki</div>
+        <button class="modal-close" onclick="closeSubModal('movementsModal')">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 0; max-height: 60vh; overflow-y: auto;">
+        <table class="cms-table" style="font-size: 0.8rem;">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Mutasi</th>
+              <th>Perubahan</th>
+              <th>Sisa Stok</th>
+              <th>Referensi / Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="movementsTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-nav" onclick="closeSubModal('movementsModal')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RIWAYAT TRANSAKSI & CEK GARANSI (F4) -->
+  <div id="historyModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 1180px; height: 90vh;">
+      <div class="modal-header">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <span>🧾 Riwayat Transaksi & Pencarian Garansi</span>
+          <span style="font-size: 0.72rem; background: var(--bg-card); padding: 3px 8px; border-radius: 4px; color: var(--accent-cyan);">
+            Cari No. Nota / No. HP / No. Seri (SN) Aki
+          </span>
+        </div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+
+      <!-- Filter Bar Riwayat -->
+      <div class="filter-toolbar">
+        <div class="filter-group" style="flex: 1; min-width: 280px;">
+          <input type="text" id="historySearchInput" class="barcode-input" style="height: 36px; font-size: 0.82rem; padding: 0 12px; min-width: 240px; flex: 1;"
+                 placeholder="Cari No. Nota, No. HP, No. Seri Aki, atau Produk..." onkeydown="if(event.key==='Enter') loadHistoryTransactions()">
+          <input type="date" id="historyStartDate" class="date-input" onchange="loadHistoryTransactions()">
+          <span style="font-size: 0.75rem; color: var(--text-dim);">s/d</span>
+          <input type="date" id="historyEndDate" class="date-input" onchange="loadHistoryTransactions()">
+          <select id="historyPaymentFilter" class="date-input" onchange="loadHistoryTransactions()">
+            <option value="">Semua Metode</option>
+            <option value="CASH">CASH</option>
+            <option value="QRIS">QRIS</option>
+            <option value="DEBIT">DEBIT</option>
+            <option value="TRANSFER">TRANSFER</option>
+          </select>
+          <select id="historyStatusFilter" class="date-input" onchange="loadHistoryTransactions()">
+            <option value="">Semua Status</option>
+            <option value="COMPLETED">Selesai</option>
+            <option value="PARTIALLY_RETURNED">Retur Sebagian</option>
+            <option value="FULLY_RETURNED">Retur Penuh</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <button class="period-chip" onclick="setHistoryPreset('today')">Hari Ini</button>
+          <button class="period-chip" onclick="setHistoryPreset('7d')">7 Hari</button>
+          <button class="period-chip" onclick="setHistoryPreset('month')">Bulan Ini</button>
+          <button class="period-chip" onclick="setHistoryPreset('all')">Semua</button>
+          <button class="btn-nav" onclick="loadHistoryTransactions()" style="background: var(--accent-cyan); color: white; height: 34px;">
+            🔍 Cari
+          </button>
+          <button class="btn-nav admin-only" onclick="exportHistoryCsv()" style="border-color: rgba(16, 185, 129, 0.5); color: var(--accent-green); height: 34px;">
+            ⬇️ CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Transaksi -->
+      <div class="modal-body" style="padding: 0; overflow-y: auto;">
+        <table class="cms-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>No. Nota</th>
+              <th>Pelanggan & Kasir</th>
+              <th>Produk & Nomor Seri (SN)</th>
+              <th>Metode</th>
+              <th>Omzet Bersih</th>
+              <th class="admin-only">Laba</th>
+              <th>Status</th>
+              <th style="text-align: center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+        <div id="historySummaryInfo" style="font-size: 0.8rem; color: var(--text-muted);">
+          Memuat riwayat transaksi...
+        </div>
+        <button class="btn-nav" onclick="closeAllModals()">Tutup (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB-MODAL: DETAIL NOTA TRANSAKSI -->
+  <div id="txDetailModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <div id="txDetailTitle" class="modal-title">Detail Transaksi</div>
+        <button class="modal-close" onclick="closeSubModal('txDetailModal')">&times;</button>
+      </div>
+      <div id="txDetailBody" class="modal-body" style="max-height: 68vh; overflow-y: auto;">
+        Memuat detail nota...
+      </div>
+      <div class="modal-footer" id="txDetailFooter">
+        <button class="btn-nav" onclick="closeSubModal('txDetailModal')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LAPORAN LABA RUGI (F6) -->
+  <div id="reportModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 1180px; height: 92vh;">
+      <div class="modal-header">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <span>📊 Laporan Laba Rugi & Analitik Penjualan</span>
+          <span id="reportPeriodBadge" style="font-size: 0.72rem; background: var(--bg-card); padding: 3px 8px; border-radius: 4px; color: var(--accent-green);">
+            Periode Aktif
+          </span>
+        </div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+
+      <!-- Filter Periode Laba Rugi -->
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <button class="period-chip" data-rpreset="today" onclick="setReportPreset('today')">Hari Ini</button>
+          <button class="period-chip" data-rpreset="7d" onclick="setReportPreset('7d')">7 Hari Terakhir</button>
+          <button class="period-chip active" data-rpreset="month" onclick="setReportPreset('month')">Bulan Ini</button>
+          <button class="period-chip" data-rpreset="year" onclick="setReportPreset('year')">Tahun Ini</button>
+        </div>
+
+        <div class="filter-group">
+          <input type="date" id="reportStartDate" class="date-input" onchange="loadProfitLossReport()">
+          <span style="font-size: 0.75rem; color: var(--text-dim);">s/d</span>
+          <input type="date" id="reportEndDate" class="date-input" onchange="loadProfitLossReport()">
+          <button class="btn-nav" onclick="loadProfitLossReport()" style="background: var(--accent-cyan); color: white; height: 34px;">
+            🔄 Muat Ulang
+          </button>
+          <button class="btn-nav" onclick="exportProfitLossCsv()" style="background: var(--accent-green); color: white; height: 34px;">
+            ⬇️ Export CSV (Excel)
+          </button>
+        </div>
+      </div>
+
+      <!-- Konten Laporan Laba Rugi -->
+      <div class="modal-body" style="overflow-y: auto;">
+        <!-- 1. Ringkasan Eksekutif (3 Kartu Utama) -->
+        <div id="reportHeroGrid" class="report-hero-grid">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- 2. Struktur Laporan 2 Kolom: Ikhtisar Laba Rugi Formal (Kiri) + Metode Bayar & Unit (Kanan) -->
+        <div class="report-two-col">
+          <div class="report-section-box">
+            <div class="report-section-title">
+              <span>📑 Ikhtisar Laporan Laba Rugi (Income Statement)</span>
+              <span style="font-size: 0.7rem; font-weight: 500; color: var(--text-dim);">Dalam Rupiah (IDR)</span>
+            </div>
+            <table class="pl-statement">
+              <tbody id="reportStatementBody">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="report-side-stack">
+            <div class="report-section-box">
+              <div class="report-section-title">
+                <span>💳 Rekap Metode Pembayaran</span>
+                <span style="font-size: 0.7rem; font-weight: 500; color: var(--text-dim);">Omzet Kotor</span>
+              </div>
+              <div id="reportPaymentBars" class="payment-bars">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+
+            <div class="report-section-box">
+              <div class="report-section-title">
+                <span>📦 Ringkasan Unit & Retur</span>
+              </div>
+              <div id="reportUnitHealth" class="unit-health-grid">
+                <!-- Rendered by JS -->
+              </div>
+              <div id="reportDefectiveNote" style="margin-top: 10px; font-size: 0.74rem; color: var(--text-muted);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Tab Rincian Harian vs Performa Produk -->
+        <div class="report-tabs">
+          <button class="report-tab-btn active" data-rtab="daily" onclick="switchReportTab('daily')">
+            📅 Rincian Laba Rugi Harian
+          </button>
+          <button class="report-tab-btn" data-rtab="products" onclick="switchReportTab('products')">
+            🏆 Performa Produk (Terlaris & Laba)
+          </button>
+        </div>
+
+        <div id="reportDailyPanel" class="report-section-box" style="padding: 0; overflow-x: auto;">
+          <table class="cms-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th class="num">Nota</th>
+                <th class="num">Omzet Kotor</th>
+                <th class="num">Retur / Refund</th>
+                <th class="num">Omzet Bersih</th>
+                <th class="num">HPP Bersih</th>
+                <th class="num">Laba Bersih</th>
+              </tr>
+            </thead>
+            <tbody id="reportDailyBody">
+              <!-- Rendered by JS -->
+            </tbody>
+            <tfoot id="reportDailyFoot">
+              <!-- Rendered by JS -->
+            </tfoot>
+          </table>
+        </div>
+
+        <div id="reportProductsPanel" class="report-section-box" style="padding: 0; overflow-x: auto; display: none;">
+          <table class="cms-table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Produk</th>
+                <th class="num">Terjual</th>
+                <th class="num">Retur</th>
+                <th class="num">Netto</th>
+                <th class="num">Omzet Bersih</th>
+                <th class="num">HPP Bersih</th>
+                <th class="num">Laba</th>
+                <th class="num">Margin</th>
+              </tr>
+            </thead>
+            <tbody id="reportProductsBody">
+              <!-- Rendered by JS -->
+            </tbody>
+            <tfoot id="reportProductsFoot">
+              <!-- Rendered by JS -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content: space-between; align-items: center;">
+        <div style="font-size: 0.75rem; color: var(--text-dim);">
+          *HPP dihitung dari harga modal saat transaksi terjadi. Barang retur berstatus RESTOCK mengurangi HPP; status DEFECTIVE dicatat sebagai beban/klaim pabrik.
+        </div>
+        <button class="btn-nav" onclick="closeAllModals()">Tutup (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAJEMEN PENGGUNA / ROLE (F7 - ADMIN ONLY) -->
+  <div id="usersModal" class="modal-overlay">
+    <div class="modal-card" style="max-width: 820px; height: 82vh;">
+      <div class="modal-header">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+          <span>👥 Manajemen Akun Pengguna & Role</span>
+          <span style="font-size: 0.72rem; background: var(--bg-card); padding: 3px 8px; border-radius: 4px; color: var(--accent-green);">
+            Khusus Admin
+          </span>
+        </div>
+        <button class="modal-close" onclick="closeAllModals()">&times;</button>
+      </div>
+
+      <div class="filter-toolbar">
+        <div style="font-size: 0.8rem; color: var(--text-muted);">
+          <strong>ADMIN</strong>: Akses penuh (Stok, Retur, Laba Rugi, User) • <strong>KASIR</strong>: POS, Cek Garansi & Cetak Struk
+        </div>
+        <button class="btn-nav" onclick="openUserForm()" style="background: var(--accent-cyan); color: white; height: 36px;">
+          + Tambah Akun Baru
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding: 0; overflow-y: auto;">
+        <table class="cms-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Nama Lengkap</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th style="text-align: center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-nav" onclick="closeAllModals()">Tutup (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB-MODAL: FORM TAMBAH / EDIT AKUN PENGGUNA -->
+  <div id="userFormModal" class="modal-overlay" style="z-index: 1100;">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div id="userFormTitle" class="modal-title">Tambah Akun Baru</div>
+        <button class="modal-close" onclick="closeSubModal('userFormModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="userForm" onsubmit="handleSaveUser(event)" style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="hidden" id="uFormId">
+
+          <div>
+            <label class="form-label">Username * (tanpa spasi)</label>
+            <input type="text" id="uFormUsername" class="barcode-input form-input" placeholder="contoh: kasir2" required>
+          </div>
+
+          <div>
+            <label class="form-label">Nama Lengkap * (tampil di struk)</label>
+            <input type="text" id="uFormFullName" class="barcode-input form-input" placeholder="contoh: Budi Kasir" required>
+          </div>
+
+          <div>
+            <label class="form-label">Role / Hak Akses *</label>
+            <select id="uFormRole" class="barcode-input form-input" required>
+              <option value="KASIR">KASIR (Kasir POS, Riwayat Garansi & Printer)</option>
+              <option value="ADMIN">ADMIN (Akses Penuh: Stok, Retur, Laba Rugi & User)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label" id="uFormPasswordLabel">Password * (min. 4 karakter)</label>
+            <input type="password" id="uFormPassword" class="barcode-input form-input" placeholder="Masukkan password...">
+          </div>
+
+          <div style="margin-top: 8px; display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" class="btn-nav" onclick="closeSubModal('userFormModal')">Batal</button>
+            <button type="submit" class="btn-nav" style="background: var(--accent-cyan); color: white;">Simpan Akun</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPTS -->
+  <script src="/js/audio.js?v=20261127"></script>
+  <script src="/js/api.js?v=20261127"></script>
+  <script src="/js/app.js?v=20261127"></script>
+</body>
+</html>
