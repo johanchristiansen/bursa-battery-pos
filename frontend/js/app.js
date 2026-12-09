@@ -131,12 +131,6 @@ function applyAuthenticatedUser(user) {
   setTimeout(() => document.getElementById('barcodeInput').focus(), 80);
 }
 
-window.quickFillLogin = function(username, password) {
-  document.getElementById('loginUsername').value = username;
-  document.getElementById('loginPassword').value = password;
-  document.getElementById('loginPassword').focus();
-};
-
 window.handleLoginSubmit = async function(e) {
   e.preventDefault();
   const username = document.getElementById('loginUsername').value.trim();

@@ -7,6 +7,7 @@ Modul Autentikasi & Otorisasi (RBAC) Bursa Battery POS.
 
 import hashlib
 import hmac
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional, List
@@ -49,9 +50,11 @@ def ensure_default_users() -> None:
             if int(cur.fetchone()["cnt"]) > 0:
                 return
 
+            admin_pwd = os.getenv("DEFAULT_ADMIN_PASSWORD", "admin123")
+            kasir_pwd = os.getenv("DEFAULT_KASIR_PASSWORD", "kasir123")
             defaults = [
-                ("admin", "Admin Bursa Battery", "ADMIN", "admin123"),
-                ("kasir1", "Kasir 1", "KASIR", "kasir123"),
+                ("admin", "Admin Bursa Battery", "ADMIN", admin_pwd),
+                ("kasir1", "Kasir 1", "KASIR", kasir_pwd),
             ]
             for uname, fname, role, pwd in defaults:
                 cur.execute("""

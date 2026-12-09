@@ -28,7 +28,7 @@
       <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="login-form">
         <div class="login-field">
           <label class="form-label" for="loginUsername">Username</label>
-          <input type="text" id="loginUsername" class="barcode-input form-input" placeholder="Masukkan username (admin / kasir1)" autocomplete="username" required>
+          <input type="text" id="loginUsername" class="barcode-input form-input" placeholder="Masukkan username..." autocomplete="username" required>
         </div>
         <div class="login-field">
           <label class="form-label" for="loginPassword">Password</label>
@@ -39,21 +39,7 @@
         </button>
       </form>
 
-      <div class="login-hint">
-        <div class="login-hint-title">Akun Default Sistem</div>
-        <div class="login-hint-grid">
-          <button type="button" class="login-quick-btn" onclick="quickFillLogin('admin', 'admin123')">
-            <span class="role-badge admin">ADMIN</span>
-            <span><code>admin</code> / <code>admin123</code></span>
-          </button>
-          <button type="button" class="login-quick-btn" onclick="quickFillLogin('kasir1', 'kasir123')">
-            <span class="role-badge kasir">KASIR</span>
-            <span><code>kasir1</code> / <code>kasir123</code></span>
-          </button>
-        </div>
-      </div>
-
-      <div style="text-align: center; font-size: 0.78rem;">
+      <div style="text-align: center; font-size: 0.78rem; padding-top: 6px; border-top: 1px solid var(--border-color);">
         <a href="/katalog" target="_blank" style="color: var(--accent-cyan-hover); text-decoration: none; font-weight: 600;">
           🌐 Buka Website Katalog Publik (/katalog) &rarr;
         </a>
