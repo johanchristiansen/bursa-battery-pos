@@ -1,12 +1,53 @@
 """
 Konfigurasi environment dan database untuk Bursa Battery POS.
-Mendukung mode lokal (Windows) maupun cloud (Render, Railway, Docker, VPS).
+Mendukung mode lokal (Windows + .env) maupun cloud (Vercel, Render, Railway, Docker, VPS).
 """
 
 import os
 
-# Dukungan connection string standar cloud (Render / Railway / Neon / Supabase)
-_raw_db_url = os.getenv("DATABASE_URL", "").strip()
+
+def _load_local_dotenv() -> None:
+    """Memuat file .env lokal secara aman tanpa menimpa env var dari platform cloud."""
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    env_path = os.path.join(root_dir, ".env")
+    if not os.path.exists(env_path):
+        return
+    try:
+        with open(env_path, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip('"').strip("'")
+                if key and key not in os.environ:
+                    os.environ[key] = val
+    except Exception:
+        pass
+
+
+_load_local_dotenv()
+
+IS_VERCEL = bool(os.getenv("VERCEL"))
+
+# Dukungan connection string standar cloud (Neon / Vercel Postgres / Render / Railway / Supabase)
+# Pada Vercel Serverless, prioritaskan DATABASE_URL_POOLED (PgBouncer) jika tersedia.
+if IS_VERCEL:
+    _raw_db_url = (
+        os.getenv("DATABASE_URL_POOLED")
+        or os.getenv("POSTGRES_URL")
+        or os.getenv("DATABASE_URL")
+        or ""
+    ).strip()
+else:
+    _raw_db_url = (
+        os.getenv("DATABASE_URL_POOLED")
+        or os.getenv("DATABASE_URL")
+        or os.getenv("POSTGRES_URL")
+        or ""
+    ).strip()
+
 if _raw_db_url.startswith("postgres://"):
     _raw_db_url = "postgresql://" + _raw_db_url[len("postgres://"):]
 DATABASE_URL = _raw_db_url

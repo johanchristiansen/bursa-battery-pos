@@ -26,6 +26,7 @@ from backend.auth import (
     get_current_user, require_admin,
     list_users_service, create_user_service, update_user_service, delete_user_service
 )
+from backend.config import IS_VERCEL
 from backend.database import check_db_connection, initialize_database_if_empty, ensure_schema_migrations
 
 # Jalankan auto-inisialisasi DB kosong (cloud), migrasi skema, & seed akun default secara idempoten
@@ -460,7 +461,7 @@ def get_store_logo(size: Optional[str] = Query(None, description="Gunakan 'web' 
     if not os.path.exists(logo_file):
         raise HTTPException(status_code=404, detail="Logo tidak ditemukan")
 
-    if size == "web":
+    if size == "web" or IS_VERCEL:
         if _WEB_LOGO_CACHE is None:
             try:
                 import io

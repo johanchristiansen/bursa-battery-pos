@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import psycopg2
 from psycopg2.pool import ThreadedConnectionPool
 from psycopg2.extras import RealDictCursor
-from backend.config import DATABASE_URL, DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME
+from backend.config import IS_VERCEL, DATABASE_URL, DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME
 
 _pool: ThreadedConnectionPool = None
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,16 +17,17 @@ _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def get_pool() -> ThreadedConnectionPool:
     global _pool
     if _pool is None or _pool.closed:
+        max_conn = 5 if IS_VERCEL else 20
         if DATABASE_URL:
             _pool = ThreadedConnectionPool(
                 minconn=1,
-                maxconn=20,
+                maxconn=max_conn,
                 dsn=DATABASE_URL
             )
         else:
             _pool = ThreadedConnectionPool(
                 minconn=1,
-                maxconn=20,
+                maxconn=max_conn,
                 host=DB_HOST,
                 port=DB_PORT,
                 user=DB_USER,
@@ -38,29 +39,49 @@ def get_pool() -> ThreadedConnectionPool:
 
 @contextmanager
 def get_db_conn():
-    """Mengambil koneksi dari pool dan mengembalikannya dalam keadaan bersih."""
+    """Mengambil koneksi dari pool, memvalidasi koneksi hidup (ramah serverless Neon), dan mengembalikannya bersih."""
     pool = get_pool()
     conn = pool.getconn()
+    # Pastikan koneksi idle yang mungkin diputus oleh Neon serverless diperbarui otomatis
+    if conn.closed:
+        pool.putconn(conn, close=True)
+        conn = pool.getconn()
+    else:
+        try:
+            with conn.cursor() as ping_cur:
+                ping_cur.execute("SELECT 1;")
+            conn.rollback()
+        except Exception:
+            try:
+                pool.putconn(conn, close=True)
+            except Exception:
+                pass
+            conn = pool.getconn()
+
+    broken = False
     try:
         yield conn
+    except (psycopg2.OperationalError, psycopg2.InterfaceError):
+        broken = True
+        raise
     except Exception:
         if conn and not conn.closed:
             try:
                 conn.rollback()
             except Exception:
-                pass
+                broken = True
         raise
     finally:
         if conn:
-            if conn.closed:
+            if broken or conn.closed:
                 pool.putconn(conn, close=True)
             else:
                 try:
-                    # Pastikan koneksi yang dikembalikan ke pool tidak berada dalam transaksi menggantung
                     if conn.info.transaction_status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
                         conn.rollback()
                 except Exception:
-                    pass
+                    pool.putconn(conn, close=True)
+                    return
                 pool.putconn(conn)
 
 
